@@ -38,7 +38,7 @@ tools/        # Optional standalone Python scripts
 
 ## Page Format
 
-Every wiki page uses this frontmatter:
+Every wiki page uses this frontmatter, except where an explicit exception below defines an alternative:
 
 ```yaml
 ---
@@ -52,6 +52,31 @@ last_updated: YYYY-MM-DD
 
 Use `[[PageName]]` wikilinks to link to other wiki pages.
 
+## Explicit Exception: `wiki/overview.md`
+
+`wiki/overview.md` is a rolling synthesis of the full wiki corpus. It should not try to enumerate every source slug in `sources:` once the corpus grows large.
+
+Use this frontmatter for `wiki/overview.md` instead:
+
+```yaml
+---
+title: "Overview"
+type: synthesis
+tags: [summary, overview]
+last_updated: YYYY-MM-DD
+generated_by: "Gemini CLI"
+generated_with_model: "<model name/version if available>"
+coverage_total_sources: <integer>
+coverage_note: "Rolling synthesis of the full wiki corpus"
+---
+```
+
+Rules for `wiki/overview.md`:
+- `last_updated` must reflect the date the overview content last changed
+- `coverage_total_sources` must reflect the current number of ingested source pages
+- do not include exhaustive source provenance in `sources:`
+- if the runtime cannot determine the exact model name, set `generated_with_model` to `"unknown"` or omit it
+
 ---
 
 ## Ingest Workflow
@@ -62,7 +87,7 @@ Triggered by: *"ingest <file>"*
 2. Read `wiki/index.md` and `wiki/overview.md` for current wiki context
 3. Write `wiki/sources/<slug>.md` (source page format below)
 4. Update `wiki/index.md` — add entry under Sources
-5. Update `wiki/overview.md` — revise synthesis if warranted
+5. Update `wiki/overview.md` — revise synthesis if warranted and refresh its overview-specific metadata
 6. Update/create entity and concept pages
 7. Flag contradictions with existing wiki content
 8. Append to `wiki/log.md`: `## [YYYY-MM-DD] ingest | <Title>`
