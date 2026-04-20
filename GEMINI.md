@@ -179,7 +179,11 @@ Triggered by: *"query: <question>"*
 
 Triggered by: *"lint"*
 
-Check for: orphan pages, broken links, contradictions, stale content, missing entity pages, data gaps.
+### Deterministic Checks (auto-fix)
+- Orphan pages, broken links, **link path depth** (correct relative path levels)
+
+### Heuristic Checks (report only)
+- Contradictions, stale content, missing entity pages, data gaps
 
 ---
 

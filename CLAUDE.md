@@ -187,9 +187,18 @@ Steps:
 
 Triggered by: *"lint the wiki"* or `/wiki-lint`
 
-Use Grep and Read tools to check for:
+### Deterministic Checks (auto-fix)
+
 - **Orphan pages** — wiki pages with no inbound `[[links]]` from other pages
 - **Broken links** — `[[WikiLinks]]` pointing to pages that don't exist
+- **Link path depth** — verify relative markdown paths have correct depth:
+  - From `wiki/<topic>/<page>.md` to another wiki page in same topic → `./page.md` or `page.md`
+  - From `wiki/<topic>/<page>.md` to wiki root (e.g., `overview.md`) → `../../overview.md`
+  - From `wiki/<topic>/<page>.md` to `raw/<topic>/<file>.md` → `../../../raw/<topic>/<file>.md`
+  - If wrong depth but target exists → fix automatically
+
+### Heuristic Checks (report only)
+
 - **Contradictions** — claims that conflict across pages
 - **Stale summaries** — pages not updated after newer sources
 - **Missing entity pages** — entities mentioned in 3+ pages but lacking their own page

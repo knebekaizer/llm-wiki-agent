@@ -184,9 +184,22 @@ Steps:
 
 Triggered by: *"lint"*
 
-Check for:
+### Deterministic Checks (auto-fix)
+
+These checks verify structural integrity:
+
 - **Orphan pages** — wiki pages with no inbound `[[links]]` from other pages
 - **Broken links** — `[[WikiLinks]]` pointing to pages that don't exist
+- **Link path depth** — for relative markdown links, verify path depth matches destination:
+  - From `wiki/<topic>/<sub>/<page>.md` to `wiki/overview.md` → should be `../../overview.md`
+  - From `wiki/<topic>/<page>.md` to `raw/<topic>/<file>.md` → should be `../../../raw/<topic>/<file>.md`
+  - If wrong depth but target exists → fix the path automatically
+- **Raw references** — every link in Sources field must point to existing raw/ file
+
+### Heuristic Checks (report only)
+
+These require judgment:
+
 - **Contradictions** — claims that conflict across pages
 - **Stale summaries** — pages not updated after newer sources
 - **Missing entity pages** — entities mentioned in 3+ pages but lacking their own page
