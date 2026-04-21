@@ -190,10 +190,13 @@ These checks verify structural integrity:
 
 - **Orphan pages** — wiki pages with no inbound `[[links]]` from other pages
 - **Broken links** — `[[WikiLinks]]` pointing to pages that don't exist
-- **Link path depth** — for relative markdown links, verify path depth matches destination:
-  - From `wiki/<topic>/<sub>/<page>.md` to `wiki/overview.md` → should be `../../overview.md`
-  - From `wiki/<topic>/<page>.md` to `raw/<topic>/<file>.md` → should be `../../../raw/<topic>/<file>.md`
-  - If wrong depth but target exists → fix the path automatically
+- **Link path validation** — for relative markdown links:
+  1. Build file tree (excluding hidden files/dirs)
+  2. For each markdown link: if target exists at specified path → OK
+  3. If not, search for file with same name elsewhere in tree
+  4. If found → suggest fix (always ask approval, provide details)
+  5. Prioritize depth-only fixes; handle relocated files too
+  6. If same-named file doesn't exist → fatally broken
 - **Raw references** — every link in Sources field must point to existing raw/ file
 
 ### Heuristic Checks (report only)

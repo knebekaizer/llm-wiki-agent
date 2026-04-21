@@ -191,11 +191,13 @@ Triggered by: *"lint the wiki"* or `/wiki-lint`
 
 - **Orphan pages** — wiki pages with no inbound `[[links]]` from other pages
 - **Broken links** — `[[WikiLinks]]` pointing to pages that don't exist
-- **Link path depth** — verify relative markdown paths have correct depth:
-  - From `wiki/<topic>/<page>.md` to another wiki page in same topic → `./page.md` or `page.md`
-  - From `wiki/<topic>/<page>.md` to wiki root (e.g., `overview.md`) → `../../overview.md`
-  - From `wiki/<topic>/<page>.md` to `raw/<topic>/<file>.md` → `../../../raw/<topic>/<file>.md`
-  - If wrong depth but target exists → fix automatically
+- **Link path validation** — for relative markdown links:
+  1. Build file tree (excluding hidden files/dirs)
+  2. For each markdown link: if target exists at specified path → OK
+  3. If not, search for file with same name elsewhere in tree
+  4. If found → suggest fix (always ask approval, provide details)
+  5. Prioritize depth-only fixes; handle relocated files too
+  6. If same-named file doesn't exist → fatally broken
 
 ### Heuristic Checks (report only)
 

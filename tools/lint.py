@@ -44,15 +44,18 @@ def call_llm(prompt: str, model_env: str, default_model: str, max_tokens: int = 
         from litellm import completion
     except ImportError:
         print("Error: litellm not installed. Run: pip install litellm")
-        sys.exit(1)
-        
-    model = os.getenv(model_env, default_model)
-    response = completion(
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        max_tokens=max_tokens
-    )
-    return response.choices[0].message.content
+        return "[skipped] litellm not installed"
+
+    try:
+        model = os.getenv(model_env, default_model)
+        response = completion(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=max_tokens
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        return f"[skipped] LLM call failed: {e}"
 
 
 def all_wiki_pages() -> list[Path]:
@@ -92,6 +95,59 @@ def find_broken_links(pages: list[Path]) -> list[tuple[Path, str]]:
             if not page_name_to_path(link):
                 broken.append((p, link))
     return broken
+
+
+# ── Markdown link checks ──────────────────────────────────────────────
+
+def extract_markdown_links(content: str) -> list[tuple[str, str]]:
+    """Extract markdown links: [(text, path), ...]"""
+    pattern = r'\[([^\]]+)\]\(([^)]+)\)'
+    return re.findall(pattern, content)
+
+
+def build_file_tree(base: Path) -> dict[str, Path]:
+    """Build filename -> full path mapping, excluding hidden files/dirs."""
+    tree = {}
+    for p in base.rglob("*"):
+        if p.is_file() and not any(part.startswith('.') for part in p.parts):
+            tree[p.name] = p
+    return tree
+
+
+def find_markdown_link_issues(pages: list[Path]) -> list[dict]:
+    """Check relative markdown links for path validity."""
+    issues = []
+    tree = build_file_tree(REPO_ROOT)
+
+    for p in pages:
+        content = read_file(p)
+        for text, path in extract_markdown_links(content):
+            if path.startswith(('http://', 'https://', 'mailto:', '#')):
+                continue
+
+            target = (p.parent / path).resolve()
+            if target.exists():
+                continue
+
+            filename = Path(path).name
+            candidates = [v for k, v in tree.items() if k == filename]
+
+            if candidates:
+                issues.append({
+                    "page": p.relative_to(REPO_ROOT),
+                    "link_text": text,
+                    "broken_path": path,
+                    "candidates": [str(c.relative_to(REPO_ROOT)) for c in candidates],
+                })
+            else:
+                issues.append({
+                    "page": p.relative_to(REPO_ROOT),
+                    "link_text": text,
+                    "broken_path": path,
+                    "error": "file not found",
+                })
+
+    return issues
 
 
 def find_missing_entities(pages: list[Path]) -> list[str]:
@@ -251,6 +307,11 @@ def run_lint():
     print(f"  broken links: {len(broken)}")
     print(f"  missing entity pages: {len(missing_entities)}")
 
+    # ── Markdown link checks ──
+    print("  checking markdown links...")
+    md_issues = find_markdown_link_issues(pages)
+    print(f"  markdown link issues: {len(md_issues)}")
+
     # ── Graph-aware checks ──
     graph_data = load_graph_data()
     hub_stubs: list[dict] = []
@@ -329,6 +390,20 @@ Be specific — name the exact pages and claims involved.
 
     if not orphans and not broken and not missing_entities:
         report_lines.append("No structural issues found.")
+        report_lines.append("")
+
+    # Markdown link issues
+    if md_issues:
+        report_lines.append("### Markdown Link Issues")
+        for issue in md_issues:
+            page = issue.get("page", "unknown")
+            link_text = issue.get("link_text", "")
+            broken_path = issue.get("broken_path", "")
+            if "error" in issue:
+                report_lines.append(f"- `{page}`: [{link_text}]({broken_path}) → **file not found**")
+            else:
+                candidates = issue.get("candidates", [])
+                report_lines.append(f"- `{page}`: [{link_text}]({broken_path}) → candidates: {candidates}")
         report_lines.append("")
 
     # ── Graph-Aware Issues section ──

@@ -180,7 +180,7 @@ Triggered by: *"query: <question>"*
 Triggered by: *"lint"*
 
 ### Deterministic Checks (auto-fix)
-- Orphan pages, broken links, **link path depth** (correct relative path levels)
+- Orphan pages, broken links, **link path validation** (build tree, find same-named files elsewhere, suggest fixes with approval)
 
 ### Heuristic Checks (report only)
 - Contradictions, stale content, missing entity pages, data gaps
